@@ -1,5 +1,6 @@
 out/
 data/
 *.class
+nbproject/private/
 SWE312*.docx
 SWE312*.pdf
