@@ -9,7 +9,7 @@ public enum Command implements Serializable {
     LOCK_SEAT,
     RELEASE_LOCKS,
     CONFIRM_BOOKING,
+    ADD_SHOWTIME,
     GET_MONITOR,
     RESTORE_FROM_REPLICA
 }
-

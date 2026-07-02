@@ -9,6 +9,7 @@ public class MonitorSnapshot implements Serializable {
     private final int activeLockCount;
     private final List<String> schedulerHistory;
     private final List<String> recentOrders;
+    private final List<String> showtimeSummaries;
     private final String replicaDirectory;
     private final String lastReplicationMessage;
 
@@ -18,6 +19,7 @@ public class MonitorSnapshot implements Serializable {
             int activeLockCount,
             List<String> schedulerHistory,
             List<String> recentOrders,
+            List<String> showtimeSummaries,
             String replicaDirectory,
             String lastReplicationMessage) {
         this.showtimeCount = showtimeCount;
@@ -25,6 +27,7 @@ public class MonitorSnapshot implements Serializable {
         this.activeLockCount = activeLockCount;
         this.schedulerHistory = List.copyOf(schedulerHistory);
         this.recentOrders = List.copyOf(recentOrders);
+        this.showtimeSummaries = List.copyOf(showtimeSummaries);
         this.replicaDirectory = replicaDirectory;
         this.lastReplicationMessage = lastReplicationMessage;
     }
@@ -49,6 +52,10 @@ public class MonitorSnapshot implements Serializable {
         return recentOrders;
     }
 
+    public List<String> getShowtimeSummaries() {
+        return showtimeSummaries;
+    }
+
     public String getReplicaDirectory() {
         return replicaDirectory;
     }
@@ -57,4 +64,3 @@ public class MonitorSnapshot implements Serializable {
         return lastReplicationMessage;
     }
 }
-

@@ -9,6 +9,8 @@ import cinema.common.Seat;
 import cinema.common.TicketOrder;
 import cinema.common.User;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,6 +40,7 @@ public class ServerCommandProcessor {
                 case LOCK_SEAT -> lockSeat(request);
                 case RELEASE_LOCKS -> releaseLocks(request);
                 case CONFIRM_BOOKING -> confirmBooking(request);
+                case ADD_SHOWTIME -> addShowtime(request);
                 case GET_MONITOR -> monitor();
                 case RESTORE_FROM_REPLICA -> Response.ok(replicationManager.restoreSummary(), null);
             };
@@ -72,13 +75,12 @@ public class ServerCommandProcessor {
                 request.getSeatIds(),
                 request.getPriority());
         BookingRequest scheduled = scheduler.schedule(bookingRequest);
-        String seatId = scheduled.getSeatIds().get(0);
-        boolean locked = seatLockManager.tryLockSeat(scheduled.getShowtimeId(), seatId, scheduled.getClientId());
+        boolean locked = seatLockManager.tryLockSeats(scheduled.getShowtimeId(), scheduled.getSeatIds(), scheduled.getClientId());
         scheduler.markCompleted(scheduled, locked);
         if (!locked) {
-            return Response.fail("Seat " + seatId + " is already locked or sold.");
+            return Response.fail("One or more selected seats are already locked or sold.");
         }
-        return Response.ok("Seat " + seatId + " locked for 60 seconds.", dataStore.copySeats(request.getShowtimeId()));
+        return Response.ok("Seats " + scheduled.getSeatIds() + " locked for 60 seconds.", dataStore.copySeats(request.getShowtimeId()));
     }
 
     private Response releaseLocks(Request request) {
@@ -94,6 +96,26 @@ public class ServerCommandProcessor {
         return Response.ok("Booking confirmed: " + order.getOrderId(), order);
     }
 
+    private Response addShowtime(Request request) {
+        String title = request.getAttributes().getOrDefault("title", "").trim();
+        String hall = request.getAttributes().getOrDefault("hall", "").trim();
+        String start = request.getAttributes().getOrDefault("start", "").trim();
+        String priceText = request.getAttributes().getOrDefault("price", "").trim();
+        String rowsText = request.getAttributes().getOrDefault("rows", "5").trim();
+        String seatsText = request.getAttributes().getOrDefault("seatsPerRow", "8").trim();
+        if (title.isBlank() || hall.isBlank() || start.isBlank() || priceText.isBlank()) {
+            return Response.fail("Please fill movie title, hall, start time, and price.");
+        }
+        LocalDateTime startTime = LocalDateTime.parse(start, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+        double price = Double.parseDouble(priceText);
+        int rows = Math.max(3, Math.min(8, Integer.parseInt(rowsText)));
+        int seatsPerRow = Math.max(5, Math.min(12, Integer.parseInt(seatsText)));
+        var showtime = dataStore.createShowtime(title, hall, startTime, price, rows, seatsPerRow);
+        replicationManager.replicate("ADD_SHOWTIME", showtime.toString());
+        replicationManager.writeSnapshot(dataStore);
+        return Response.ok("Showtime added: " + showtime.getShowtimeId(), dataStore.listShowtimes());
+    }
+
     private Response monitor() {
         List<String> recentOrders = dataStore.listOrders().stream()
                 .map(TicketOrder::toString)
@@ -105,6 +127,7 @@ public class ServerCommandProcessor {
                 seatLockManager.activeLockCount(),
                 scheduler.recentHistory(),
                 recentOrders,
+                dataStore.showtimeSummaries(),
                 replicationManager.replicaDirectory(),
                 replicationManager.lastMessage());
         return Response.ok("Monitor snapshot loaded.", snapshot);

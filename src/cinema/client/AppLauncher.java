@@ -2,6 +2,7 @@ package cinema.client;
 
 import cinema.server.CinemaServer;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -9,6 +10,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.GridLayout;
 
 public class AppLauncher {
@@ -27,25 +29,44 @@ public class AppLauncher {
     private static void showLauncher() {
         JFrame frame = new JFrame("StarLite Mini Cinema");
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(420, 220);
+        frame.setSize(560, 340);
         frame.setLocationRelativeTo(null);
+        frame.getContentPane().setBackground(UiTheme.BACKGROUND);
 
-        JLabel title = new JLabel("StarLite Mini Cinema Ticketing System", JLabel.CENTER);
+        JPanel hero = new JPanel(new BorderLayout(8, 8));
+        hero.setBackground(UiTheme.PRIMARY_DARK);
+        hero.setBorder(BorderFactory.createEmptyBorder(22, 26, 22, 26));
+        JLabel title = new JLabel("StarLite Mini Cinema");
+        title.setForeground(Color.WHITE);
+        title.setFont(title.getFont().deriveFont(java.awt.Font.BOLD, 28f));
+        JLabel subtitle = new JLabel("Client-server ticketing with locking, scheduling and replication");
+        subtitle.setForeground(new Color(220, 230, 246));
+        hero.add(title, BorderLayout.NORTH);
+        hero.add(subtitle, BorderLayout.SOUTH);
+
         JButton loginButton = new JButton("Open Client Login");
-        JButton hintButton = new JButton("Demo Accounts");
+        JButton accountsButton = new JButton("Demo Accounts");
+        UiTheme.stylePrimaryButton(loginButton);
+        UiTheme.styleSecondaryButton(accountsButton);
 
         loginButton.addActionListener(event -> new LoginFrame("localhost", 5050).setVisible(true));
-        hintButton.addActionListener(event -> JOptionPane.showMessageDialog(frame,
+        accountsButton.addActionListener(event -> JOptionPane.showMessageDialog(frame,
                 "cashier1 / 123456\ncashier2 / 123456\nadmin / admin123\nmanager / manager123",
                 "Demo Accounts",
                 JOptionPane.INFORMATION_MESSAGE));
 
-        JPanel buttons = new JPanel(new GridLayout(2, 1, 8, 8));
+        JPanel buttons = UiTheme.card();
+        buttons.setLayout(new GridLayout(2, 1, 10, 10));
         buttons.add(loginButton);
-        buttons.add(hintButton);
+        buttons.add(accountsButton);
 
-        frame.add(title, BorderLayout.NORTH);
-        frame.add(buttons, BorderLayout.CENTER);
+        JPanel body = new JPanel(new BorderLayout());
+        body.setOpaque(false);
+        body.setBorder(BorderFactory.createEmptyBorder(22, 26, 22, 26));
+        body.add(buttons, BorderLayout.CENTER);
+
+        frame.add(hero, BorderLayout.NORTH);
+        frame.add(body, BorderLayout.CENTER);
         frame.setVisible(true);
     }
 }

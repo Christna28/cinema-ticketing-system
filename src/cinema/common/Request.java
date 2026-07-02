@@ -2,7 +2,9 @@ package cinema.common;
 
 import java.io.Serializable;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class Request implements Serializable {
     private final Command command;
@@ -11,6 +13,7 @@ public class Request implements Serializable {
     private String password;
     private String showtimeId;
     private final List<String> seatIds = new ArrayList<>();
+    private final Map<String, String> attributes = new HashMap<>();
     private int priority;
 
     public Request(Command command) {
@@ -66,6 +69,15 @@ public class Request implements Serializable {
         return this;
     }
 
+    public Map<String, String> getAttributes() {
+        return attributes;
+    }
+
+    public Request attribute(String key, String value) {
+        this.attributes.put(key, value);
+        return this;
+    }
+
     public int getPriority() {
         return priority;
     }
@@ -75,4 +87,3 @@ public class Request implements Serializable {
         return this;
     }
 }
-

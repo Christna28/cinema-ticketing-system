@@ -2,6 +2,7 @@ package cinema.server;
 
 import cinema.common.Movie;
 import cinema.common.Seat;
+import cinema.common.SeatStatus;
 import cinema.common.Showtime;
 import cinema.common.TicketOrder;
 import cinema.common.User;
@@ -46,7 +47,16 @@ public class DataStore {
         addShowtime(new Showtime("S003", movie3, "Hall 3", LocalDateTime.now().plusDays(1).plusHours(1), 25.0), 6, 8);
     }
 
-    private void addShowtime(Showtime showtime, int rows, int seatsPerRow) {
+    public synchronized Showtime createShowtime(String title, String hallName, LocalDateTime startTime, double price, int rows, int seatsPerRow) {
+        String movieId = "M" + String.format("%03d", showtimes.size() + 1);
+        String showtimeId = "S" + String.format("%03d", showtimes.size() + 1);
+        Movie movie = new Movie(movieId, title, 110, "PG");
+        Showtime showtime = new Showtime(showtimeId, movie, hallName, startTime, price);
+        addShowtime(showtime, rows, seatsPerRow);
+        return showtime;
+    }
+
+    private synchronized void addShowtime(Showtime showtime, int rows, int seatsPerRow) {
         showtimes.put(showtime.getShowtimeId(), showtime);
         Map<String, Seat> seatMap = new LinkedHashMap<>();
         for (int r = 0; r < rows; r++) {
@@ -96,5 +106,17 @@ public class DataStore {
             return new ArrayList<>(orders);
         }
     }
-}
 
+    public List<String> showtimeSummaries() {
+        List<String> summaries = new ArrayList<>();
+        for (Showtime showtime : listShowtimes()) {
+            List<Seat> seats = copySeats(showtime.getShowtimeId());
+            long available = seats.stream().filter(seat -> seat.getStatus() == SeatStatus.AVAILABLE).count();
+            long locked = seats.stream().filter(seat -> seat.getStatus() == SeatStatus.LOCKED).count();
+            long sold = seats.stream().filter(seat -> seat.getStatus() == SeatStatus.SOLD).count();
+            summaries.add(showtime.getShowtimeId() + " | " + showtime + " | Available=" + available
+                    + ", Locked=" + locked + ", Sold=" + sold);
+        }
+        return summaries;
+    }
+}

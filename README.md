@@ -9,6 +9,9 @@ This is a Java Swing Client-Server prototype for the SWE312 Distributed Systems 
 - Synchronization and concurrency using server-side locks and thread pools.
 - Booking request scheduling with priority and FCFS ordering.
 - Replication through transaction logs and seat/order snapshots.
+- Multi-seat selection with customer/payment summary in the cashier GUI.
+- Manager dashboard with showtime status, order history, scheduling history, and replication status.
+- Admin showtime creation for demo sessions.
 
 ## Build
 
@@ -67,6 +70,7 @@ Default users:
 5. In client B, refresh the same showtime and try locking A1.
 6. Confirm booking in client A and show that A1 becomes sold.
 7. Log in as `manager` to show connected requests, orders, scheduling history, and replication paths.
+8. Log in as `admin` to add a new showtime and show its generated seat map.
 
 ## Upload To GitHub
 

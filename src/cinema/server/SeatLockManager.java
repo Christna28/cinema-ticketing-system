@@ -26,7 +26,7 @@ public class SeatLockManager {
         this.replicationManager = replicationManager;
     }
 
-    public boolean tryLockSeat(String showtimeId, String seatId, String clientId) {
+    public boolean tryLockSeats(String showtimeId, List<String> seatIds, String clientId) {
         stateLock.lock();
         try {
             expireLocks();
@@ -34,15 +34,20 @@ public class SeatLockManager {
             if (seatMap == null) {
                 return false;
             }
-            Seat seat = seatMap.get(seatId);
-            if (seat == null || seat.getStatus() != SeatStatus.AVAILABLE) {
-                return false;
+            for (String seatId : seatIds) {
+                Seat seat = seatMap.get(seatId);
+                if (seat == null || seat.getStatus() != SeatStatus.AVAILABLE) {
+                    return false;
+                }
             }
-            SeatLock lock = new SeatLock(UUID.randomUUID().toString(), showtimeId, seatId, clientId, LOCK_TIMEOUT_MILLIS);
-            activeLocks.put(lockKey(showtimeId, seatId), lock);
-            seat.setStatus(SeatStatus.LOCKED);
-            seat.setLockedByClientId(clientId);
-            replicationManager.replicate("LOCK_SEAT", showtimeId + "," + seatId + ",client=" + clientId);
+            for (String seatId : seatIds) {
+                Seat seat = seatMap.get(seatId);
+                SeatLock lock = new SeatLock(UUID.randomUUID().toString(), showtimeId, seatId, clientId, LOCK_TIMEOUT_MILLIS);
+                activeLocks.put(lockKey(showtimeId, seatId), lock);
+                seat.setStatus(SeatStatus.LOCKED);
+                seat.setLockedByClientId(clientId);
+            }
+            replicationManager.replicate("LOCK_SEATS", showtimeId + "," + seatIds + ",client=" + clientId);
             return true;
         } finally {
             stateLock.unlock();

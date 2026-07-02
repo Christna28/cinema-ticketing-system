@@ -27,8 +27,9 @@ public class SmokeTest {
                 .clientId("smoke-a")
                 .showtimeId(showtimeId)
                 .seatId("A1")
+                .seatId("A2")
                 .priority(1));
-        require(firstLock.isSuccess(), "first client should lock A1");
+        require(firstLock.isSuccess(), "first client should lock A1 and A2");
 
         Response secondLock = connection.send(new Request(Command.LOCK_SEAT)
                 .clientId("smoke-b")
@@ -40,7 +41,8 @@ public class SmokeTest {
         Response booking = connection.send(new Request(Command.CONFIRM_BOOKING)
                 .clientId("smoke-a")
                 .showtimeId(showtimeId)
-                .seatId("A1"));
+                .seatId("A1")
+                .seatId("A2"));
         require(booking.isSuccess(), "booking should confirm after lock");
         TicketOrder order = (TicketOrder) booking.getPayload();
         System.out.println("Smoke test passed: " + order);
