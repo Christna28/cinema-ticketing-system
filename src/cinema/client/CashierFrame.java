@@ -99,7 +99,7 @@ public class CashierFrame extends JFrame {
         detailCard.add(UiTheme.muted("Hall / Time"));
         detailCard.add(hallLabel);
         detailCard.add(timeLabel);
-        detailCard.add(UiTheme.muted("Ticket price"));
+        detailCard.add(UiTheme.muted("Ticket total"));
         detailCard.add(priceLabel);
         detailCard.add(availabilityLabel);
 
@@ -418,7 +418,6 @@ public class CashierFrame extends JFrame {
         movieLabel.setText(showtime.getMovie().getTitle());
         hallLabel.setText(showtime.getHallName());
         timeLabel.setText(showtime.getStartTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
-        priceLabel.setText("RM " + String.format("%.2f", showtime.getPrice()));
         updateSelectionSummary();
     }
 
@@ -428,8 +427,14 @@ public class CashierFrame extends JFrame {
         selectedSeats.forEach(selectedModel::addElement);
         int count = selectedSeats.size();
         double price = showtime == null ? 0 : showtime.getPrice();
+        double total = count * price;
         seatCountLabel.setText(String.valueOf(count));
-        totalLabel.setText("RM " + String.format("%.2f", count * price));
+        if (count > 0) {
+            priceLabel.setText("RM " + String.format("%.2f", total) + " (" + count + " ticket" + (count == 1 ? "" : "s") + ")");
+        } else {
+            priceLabel.setText("RM " + String.format("%.2f", price) + " / ticket");
+        }
+        totalLabel.setText("RM " + String.format("%.2f", total));
     }
 
     private void clearSelection() {
@@ -462,4 +467,3 @@ public class CashierFrame extends JFrame {
         void run() throws Exception;
     }
 }
-
