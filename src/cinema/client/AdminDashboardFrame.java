@@ -26,6 +26,10 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.Insets;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class AdminDashboardFrame extends JFrame {
     private final CinemaClientConnection connection;
@@ -41,10 +45,11 @@ public class AdminDashboardFrame extends JFrame {
     private final JTextArea replicationArea = new JTextArea();
     private final JTextField titleField = new JTextField("Midnight Algorithm");
     private final JTextField hallField = new JTextField("Hall 4");
-    private final JTextField startField = new JTextField("2026-07-03 20:30");
+    private final JTextField startField = new JTextField(LocalDateTime.now().plusHours(3).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
     private final JTextField priceField = new JTextField("21.00");
     private final JTextField rowsField = new JTextField("5");
     private final JTextField seatsField = new JTextField("8");
+    private final Timer refreshTimer;
 
     public AdminDashboardFrame(CinemaClientConnection connection, User user, String clientId) {
         super(user.getRole() + " Dashboard - " + user.getUsername());
@@ -58,7 +63,14 @@ public class AdminDashboardFrame extends JFrame {
         getContentPane().setBackground(UiTheme.BACKGROUND);
         buildUi();
         refreshMonitor();
-        new Timer(4000, event -> refreshMonitor()).start();
+        refreshTimer = new Timer(4000, event -> refreshMonitor());
+        refreshTimer.start();
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                refreshTimer.stop();
+            }
+        });
     }
 
     private void buildUi() {
@@ -267,4 +279,3 @@ public class AdminDashboardFrame extends JFrame {
         void run() throws Exception;
     }
 }
-

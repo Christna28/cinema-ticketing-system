@@ -6,6 +6,8 @@ import cinema.common.Response;
 import cinema.common.Showtime;
 import cinema.common.TicketOrder;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 public class SmokeTest {
@@ -22,6 +24,11 @@ public class SmokeTest {
         @SuppressWarnings("unchecked")
         List<Showtime> showtimes = (List<Showtime>) list.getPayload();
         String showtimeId = showtimes.get(0).getShowtimeId();
+
+        Response invalidBooking = connection.send(new Request(Command.CONFIRM_BOOKING)
+                .clientId("smoke-a")
+                .showtimeId(showtimeId));
+        require(!invalidBooking.isSuccess(), "empty booking should be rejected");
 
         Response firstLock = connection.send(new Request(Command.LOCK_SEAT)
                 .clientId("smoke-a")
@@ -45,6 +52,20 @@ public class SmokeTest {
                 .seatId("A2"));
         require(booking.isSuccess(), "booking should confirm after lock");
         TicketOrder order = (TicketOrder) booking.getPayload();
+
+        Response addShowtime = connection.send(new Request(Command.ADD_SHOWTIME)
+                .clientId("smoke-admin")
+                .attribute("title", "Smoke Test Premiere")
+                .attribute("hall", "Hall Smoke")
+                .attribute("start", LocalDateTime.now().plusDays(1).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")))
+                .attribute("price", "19.50")
+                .attribute("rows", "3")
+                .attribute("seatsPerRow", "5"));
+        require(addShowtime.isSuccess(), "admin showtime creation should succeed");
+
+        Response monitor = connection.send(new Request(Command.GET_MONITOR).clientId("smoke-manager"));
+        require(monitor.isSuccess(), "monitor snapshot should load");
+
         System.out.println("Smoke test passed: " + order);
     }
 

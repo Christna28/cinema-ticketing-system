@@ -11,6 +11,9 @@ import cinema.common.User;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -68,11 +71,12 @@ public class ServerCommandProcessor {
         if (request.getSeatIds().isEmpty()) {
             return Response.fail("Please select a seat first.");
         }
+        List<String> uniqueSeatIds = new ArrayList<>(new LinkedHashSet<>(request.getSeatIds()));
         BookingRequest bookingRequest = new BookingRequest(
                 "REQ-" + UUID.randomUUID().toString().substring(0, 8),
                 request.getClientId(),
                 request.getShowtimeId(),
-                request.getSeatIds(),
+                uniqueSeatIds,
                 request.getPriority());
         BookingRequest scheduled = scheduler.schedule(bookingRequest);
         boolean locked = seatLockManager.tryLockSeats(scheduled.getShowtimeId(), scheduled.getSeatIds(), scheduled.getClientId());
@@ -89,7 +93,11 @@ public class ServerCommandProcessor {
     }
 
     private Response confirmBooking(Request request) {
-        TicketOrder order = seatLockManager.confirmBooking(request.getShowtimeId(), request.getSeatIds(), request.getClientId());
+        List<String> uniqueSeatIds = new ArrayList<>(new LinkedHashSet<>(request.getSeatIds()));
+        if (uniqueSeatIds.isEmpty()) {
+            return Response.fail("Booking failed. Please lock at least one seat before confirming payment.");
+        }
+        TicketOrder order = seatLockManager.confirmBooking(request.getShowtimeId(), uniqueSeatIds, request.getClientId());
         if (order == null) {
             return Response.fail("Booking failed. Please lock the seat before confirming payment.");
         }
@@ -106,10 +114,21 @@ public class ServerCommandProcessor {
         if (title.isBlank() || hall.isBlank() || start.isBlank() || priceText.isBlank()) {
             return Response.fail("Please fill movie title, hall, start time, and price.");
         }
-        LocalDateTime startTime = LocalDateTime.parse(start, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
-        double price = Double.parseDouble(priceText);
-        int rows = Math.max(3, Math.min(8, Integer.parseInt(rowsText)));
-        int seatsPerRow = Math.max(5, Math.min(12, Integer.parseInt(seatsText)));
+        LocalDateTime startTime;
+        double price;
+        int rows;
+        int seatsPerRow;
+        try {
+            startTime = LocalDateTime.parse(start, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"));
+            price = Double.parseDouble(priceText);
+            rows = Math.max(3, Math.min(8, Integer.parseInt(rowsText)));
+            seatsPerRow = Math.max(5, Math.min(12, Integer.parseInt(seatsText)));
+        } catch (DateTimeParseException | NumberFormatException ex) {
+            return Response.fail("Invalid showtime input. Use start time yyyy-MM-dd HH:mm and numeric price/seat values.");
+        }
+        if (price <= 0) {
+            return Response.fail("Price must be greater than 0.");
+        }
         var showtime = dataStore.createShowtime(title, hall, startTime, price, rows, seatsPerRow);
         replicationManager.replicate("ADD_SHOWTIME", showtime.toString());
         replicationManager.writeSnapshot(dataStore);

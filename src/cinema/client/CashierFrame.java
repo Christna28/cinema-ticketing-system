@@ -25,6 +25,8 @@ import javax.swing.JTextField;
 import javax.swing.JSplitPane;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -59,6 +61,7 @@ public class CashierFrame extends JFrame {
     private final JTextField customerNameField = new JTextField("Walk-in customer");
     private final JTextField phoneField = new JTextField("-");
     private final JComboBox<String> paymentBox = new JComboBox<>(new String[]{"Cash", "Card", "E-wallet"});
+    private final Timer refreshTimer;
 
     public CashierFrame(CinemaClientConnection connection, User user, String clientId) {
         super("StarLite Ticketing - " + user.getUsername());
@@ -72,7 +75,14 @@ public class CashierFrame extends JFrame {
         getContentPane().setBackground(UiTheme.BACKGROUND);
         buildUi();
         loadShowtimes();
-        new Timer(5000, event -> refreshSeats()).start();
+        refreshTimer = new Timer(5000, event -> refreshSeats());
+        refreshTimer.start();
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                refreshTimer.stop();
+            }
+        });
     }
 
     private void buildUi() {

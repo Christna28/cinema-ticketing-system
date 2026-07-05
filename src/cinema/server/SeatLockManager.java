@@ -29,6 +29,9 @@ public class SeatLockManager {
     public boolean tryLockSeats(String showtimeId, List<String> seatIds, String clientId) {
         stateLock.lock();
         try {
+            if (seatIds.isEmpty()) {
+                return false;
+            }
             expireLocks();
             Map<String, Seat> seatMap = dataStore.seatMap(showtimeId);
             if (seatMap == null) {
